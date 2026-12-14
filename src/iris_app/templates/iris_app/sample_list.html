@@ -1,0 +1,56 @@
+{% extends "iris_app/base.html" %}
+{% block title %}Iris Kayıtları{% endblock %}
+{% block content %}
+<h1>Iris Kayıtları <small>({{ total }})</small></h1>
+
+<form method="get" class="card">
+  <div class="filters">
+    {% for field in form %}
+      <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+  </div>
+  <div class="actions">
+    <button type="submit" class="btn btn-primary">Ara / Filtrele</button>
+    <a class="btn" href="{% url 'iris_app:sample_list' %}">Temizle</a>
+    <a class="btn" href="{% url 'iris_app:csv_export' %}?{{ querystring }}">Sonuçları CSV indir</a>
+    <a class="btn btn-primary" href="{% url 'iris_app:sample_create' %}">+ Yeni Kayıt</a>
+  </div>
+</form>
+
+<form method="post" action="{% url 'iris_app:sample_bulk_delete' %}" onsubmit="return confirm('Seçili kayıtlar silinsin mi?');">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <table>
+    <thead><tr>
+      <th><input type="checkbox" onclick="document.querySelectorAll('.sel').forEach(c=>c.checked=this.checked)" aria-label="Tümünü seç"></th>
+      <th>ID</th><th>Sepal L</th><th>Sepal W</th><th>Petal L</th><th>Petal W</th><th>Tür</th><th>İstasyon</th><th>İşlemler</th>
+    </tr></thead>
+    <tbody>
+    {% for s in page_obj %}
+      <tr>
+        <td><input class="sel" type="checkbox" name="selected" value="{{ s.pk }}"></td>
+        <td>{{ s.pk }}</td><td>{{ s.sepal_length }}</td><td>{{ s.sepal_width }}</td>
+        <td>{{ s.petal_length }}</td><td>{{ s.petal_width }}</td>
+        <td>{{ s.get_species_display }}</td><td>{{ s.location|default:"—" }}</td>
+        <td>
+          <a href="{% url 'iris_app:sample_detail' s.pk %}">Detay</a> ·
+          <a href="{% url 'iris_app:sample_update' s.pk %}">Düzenle</a> ·
+          <a href="{% url 'iris_app:sample_delete' s.pk %}">Sil</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="9">Kayıt bulunamadı.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="actions"><button type="submit" class="btn btn-danger">Seçilenleri Sil</button></div>
+</form>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="pager">
+  {% if page_obj.has_previous %}<a class="btn" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">‹ Önceki</a>{% endif %}
+  <span>Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Sonraki ›</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

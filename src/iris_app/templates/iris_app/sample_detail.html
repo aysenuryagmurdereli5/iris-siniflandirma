@@ -1,0 +1,22 @@
+{% extends "iris_app/base.html" %}
+{% block title %}Kayıt #{{ sample.pk }}{% endblock %}
+{% block content %}
+<h1>Kayıt #{{ sample.pk }}</h1>
+<div class="card">
+  <table>
+    <tr><th>Tür</th><td>{{ sample.get_species_display }}</td></tr>
+    <tr><th>Sepal Length</th><td>{{ sample.sepal_length }} cm</td></tr>
+    <tr><th>Sepal Width</th><td>{{ sample.sepal_width }} cm</td></tr>
+    <tr><th>Petal Length</th><td>{{ sample.petal_length }} cm</td></tr>
+    <tr><th>Petal Width</th><td>{{ sample.petal_width }} cm</td></tr>
+    <tr><th>Gözlem İstasyonu</th><td>{{ sample.location|default:"—" }}</td></tr>
+    <tr><th>Eklenme</th><td>{{ sample.created_at }}</td></tr>
+    <tr><th>Güncellenme</th><td>{{ sample.updated_at }}</td></tr>
+  </table>
+</div>
+<div class="actions">
+  <a class="btn btn-primary" href="{% url 'iris_app:sample_update' sample.pk %}">Düzenle</a>
+  <a class="btn btn-danger" href="{% url 'iris_app:sample_delete' sample.pk %}">Sil</a>
+  <a class="btn" href="{% url 'iris_app:sample_list' %}">‹ Listeye dön</a>
+</div>
+{% endblock %}
