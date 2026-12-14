@@ -7,8 +7,12 @@
   {# NOT: Kişi 4 bu dosyayı ortak tasarıma (CSS, navbar) taşıyacak. Şimdilik sade stil. #}
   <style>
     body{font-family:system-ui,sans-serif;margin:0;color:#222;background:#f6f7f9}
-    header{background:#2f4858;color:#fff;padding:.8rem 1.5rem;display:flex;gap:1.5rem;align-items:center}
+    header{background:#2f4858;color:#fff;padding:.8rem 1.5rem;display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap}
     header a{color:#fff;text-decoration:none}
+    .user-nav{margin-left:auto;display:flex;gap:.8rem;align-items:center;font-size:.9rem}
+    .role-badge{background:#fff;color:#2f4858;padding:.15rem .5rem;border-radius:12px;font-weight:bold;font-size:.8rem}
+    .logout-btn{background:transparent;border:1px solid #fff;color:#fff;padding:.25rem .6rem;border-radius:4px;cursor:pointer;font-size:.85rem}
+    .logout-btn:hover{background:#fff;color:#2f4858}
     main{max-width:1100px;margin:1.5rem auto;padding:0 1rem}
     table{border-collapse:collapse;width:100%;background:#fff}
     th,td{border:1px solid #dde;padding:.45rem .6rem;text-align:left}
@@ -27,15 +31,44 @@
     .actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}
     .pager{display:flex;gap:.6rem;align-items:center;margin-top:1rem}
     form p{margin:.6rem 0}
+    .auth-box{max-width:440px;margin:2rem auto}
+    .auth-box label{display:block;font-weight:600;margin-bottom:.25rem;font-size:.9rem}
+    .auth-box input[type="text"],.auth-box input[type="email"],.auth-box input[type="password"]{width:100%;box-sizing:border-box;padding:.5rem;border:1px solid #ccd;border-radius:4px}
+    .auth-box .helptext{display:block;font-size:.78rem;color:#666;margin-top:.2rem}
+    .auth-box ul{font-size:.78rem;color:#666;padding-left:1.2rem;margin:.3rem 0}
   </style>
 </head>
 <body>
 <header>
   <strong>🌸 Iris Sınıflandırma</strong>
-  <a href="{% url 'iris_app:sample_list' %}">Kayıtlar</a>
-  <a href="{% url 'iris_app:sample_create' %}">Yeni Kayıt</a>
-  <a href="{% url 'iris_app:csv_import' %}">CSV İçe Aktar</a>
-  <a href="{% url 'iris_app:csv_export' %}">CSV Dışa Aktar</a>
+  {% if user.is_authenticated %}
+    <a href="{% url 'iris_app:sample_list' %}">Kayıtlar</a>
+    {% if user.groups.all.0.name == 'Writer' or user.is_superuser %}
+      <a href="{% url 'iris_app:sample_create' %}">Yeni Kayıt</a>
+      <a href="{% url 'iris_app:csv_import' %}">CSV İçe Aktar</a>
+    {% endif %}
+    <a href="{% url 'iris_app:csv_export' %}">CSV Dışa Aktar</a>
+  {% endif %}
+
+  <div class="user-nav">
+    {% if user.is_authenticated %}
+      <span>👤 {{ user.username }}</span>
+      <span class="role-badge">
+        {% for group in user.groups.all %}
+          {{ group.name }}
+        {% empty %}
+          Admin
+        {% endfor %}
+      </span>
+      <form action="{% url 'logout' %}" method="post" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="logout-btn">Çıkış Yap</button>
+      </form>
+    {% else %}
+      <a href="{% url 'login' %}">Giriş Yap</a>
+      <a href="{% url 'register' %}">Kayıt Ol</a>
+    {% endif %}
+  </div>
 </header>
 <main>
   {% if messages %}

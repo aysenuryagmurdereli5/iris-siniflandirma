@@ -1,0 +1,12 @@
+{% extends 'iris_app/base.html' %}
+{% block title %}Yetkisiz Erişim - Iris Sınıflandırma{% endblock %}
+
+{% block content %}
+<div class="card auth-box">
+    <h1 style="margin-top:0;color:#b3261e">403 - Yetkisiz Erişim</h1>
+    <p>Bu işlemi gerçekleştirmek için <strong>Writer</strong> yetkisine sahip olmanız gerekmektedir. Mevcut rolünüz sadece görüntüleme (Reader) iznine sahiptir.</p>
+    <div class="actions">
+        <a href="{% url 'home' %}" class="btn btn-primary" style="width:100%;text-align:center;box-sizing:border-box">Ana Sayfaya Dön</a>
+    </div>
+</div>
+{% endblock %}
