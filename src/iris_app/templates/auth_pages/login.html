@@ -1,0 +1,20 @@
+{% extends 'iris_app/base.html' %}
+{% block title %}Giriş Yap - Iris Sınıflandırma{% endblock %}
+
+{% block content %}
+<div class="card auth-box">
+    <h1 style="margin-top:0">Sisteme Giriş Yap</h1>
+    {% if form.errors %}
+        <ul class="messages"><li class="error">Kullanıcı adı veya şifre hatalı!</li></ul>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="actions">
+            <button type="submit" class="btn btn-primary" style="width:100%">Giriş Yap</button>
+        </div>
+    </form>
+    <p style="font-size:.9rem"><a href="{% url 'password_reset' %}">Şifremi Unuttum</a></p>
+    <p style="margin-bottom:0;font-size:.9rem">Hesabınız yok mu? <a href="{% url 'register' %}">Kayıt Ol</a></p>
+</div>
+{% endblock %}

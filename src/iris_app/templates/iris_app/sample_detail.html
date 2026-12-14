@@ -15,8 +15,10 @@
   </table>
 </div>
 <div class="actions">
-  <a class="btn btn-primary" href="{% url 'iris_app:sample_update' sample.pk %}">Düzenle</a>
-  <a class="btn btn-danger" href="{% url 'iris_app:sample_delete' sample.pk %}">Sil</a>
+  {% if user.groups.all.0.name == 'Writer' or user.is_superuser %}
+    <a class="btn btn-primary" href="{% url 'iris_app:sample_update' sample.pk %}">Düzenle</a>
+    <a class="btn btn-danger" href="{% url 'iris_app:sample_delete' sample.pk %}">Sil</a>
+  {% endif %}
   <a class="btn" href="{% url 'iris_app:sample_list' %}">‹ Listeye dön</a>
 </div>
 {% endblock %}

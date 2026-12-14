@@ -1,4 +1,6 @@
 from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import HttpResponse
@@ -8,10 +10,15 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import csv_utils
-from .forms import CSVImportForm, IrisFilterForm, IrisSampleForm
+from .forms import CSVImportForm, CustomUserCreationForm, IrisFilterForm, IrisSampleForm
 from .models import IrisSample
 
 PAGE_SIZE = 15
+
+
+def is_writer(user):
+    """Kullanıcının Writer grubunda veya superuser olup olmadığını kontrol eder."""
+    return user.is_authenticated and (user.groups.filter(name="Writer").exists() or user.is_superuser)
 
 
 def _filtered_queryset(request):
@@ -20,8 +27,9 @@ def _filtered_queryset(request):
     return form, (form.filter_queryset(qs) if request.GET else qs.order_by("id"))
 
 
+@login_required
 def sample_list(request):
-    """Read: listeleme + arama/filtreleme + sayfalama."""
+    """Read: listeleme + arama/filtreleme + sayfalama (Reader ve Writer erişebilir)."""
     form, qs = _filtered_queryset(request)
     page = Paginator(qs, PAGE_SIZE).get_page(request.GET.get("page"))
     params = request.GET.copy()
@@ -34,14 +42,17 @@ def sample_list(request):
     })
 
 
+@login_required
 def sample_detail(request, pk):
-    """Read: detay."""
+    """Read: detay (Reader ve Writer erişebilir)."""
     sample = get_object_or_404(IrisSample.objects.select_related("location"), pk=pk)
     return render(request, "iris_app/sample_detail.html", {"sample": sample})
 
 
+@login_required
+@user_passes_test(is_writer, login_url="access_denied")
 def sample_create(request):
-    """Create."""
+    """Create (Sadece Writer erişebilir)."""
     form = IrisSampleForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         sample = form.save()
@@ -50,8 +61,10 @@ def sample_create(request):
     return render(request, "iris_app/sample_form.html", {"form": form, "title": "Yeni Iris Kaydı"})
 
 
+@login_required
+@user_passes_test(is_writer, login_url="access_denied")
 def sample_update(request, pk):
-    """Update."""
+    """Update (Sadece Writer erişebilir)."""
     sample = get_object_or_404(IrisSample, pk=pk)
     form = IrisSampleForm(request.POST or None, instance=sample)
     if request.method == "POST" and form.is_valid():
@@ -61,8 +74,10 @@ def sample_update(request, pk):
     return render(request, "iris_app/sample_form.html", {"form": form, "title": f"Kayıt #{sample.pk} Düzenle", "sample": sample})
 
 
+@login_required
+@user_passes_test(is_writer, login_url="access_denied")
 def sample_delete(request, pk):
-    """Delete (onay sayfalı)."""
+    """Delete - onay sayfalı (Sadece Writer erişebilir)."""
     sample = get_object_or_404(IrisSample, pk=pk)
     if request.method == "POST":
         sample.delete()
@@ -71,9 +86,11 @@ def sample_delete(request, pk):
     return render(request, "iris_app/sample_confirm_delete.html", {"sample": sample})
 
 
+@login_required
+@user_passes_test(is_writer, login_url="access_denied")
 @require_POST
 def sample_bulk_delete(request):
-    """Listeden seçilen kayıtları toplu siler."""
+    """Listeden seçilen kayıtları toplu siler (Sadece Writer erişebilir)."""
     ids = [i for i in request.POST.getlist("selected") if i.isdigit()]
     if not ids:
         messages.warning(request, "Silmek için en az bir kayıt seçin.")
@@ -83,8 +100,9 @@ def sample_bulk_delete(request):
     return redirect(request.POST.get("next") or reverse("iris_app:sample_list"))
 
 
+@login_required
 def csv_export(request):
-    """Aktif filtreyle eşleşen kayıtları CSV olarak indirir."""
+    """Aktif filtreyle eşleşen kayıtları CSV olarak indirir (Reader ve Writer erişebilir)."""
     _, qs = _filtered_queryset(request)
     stamp = timezone.localtime().strftime("%Y%m%d_%H%M")
     response = HttpResponse(content_type="text/csv; charset=utf-8")
@@ -92,8 +110,10 @@ def csv_export(request):
     return csv_utils.write_csv(response, qs)
 
 
+@login_required
+@user_passes_test(is_writer, login_url="access_denied")
 def csv_import(request):
-    """CSV içe aktarma: dosyada hata varsa hiçbir satır eklenmez (hepsi ya da hiçbiri)."""
+    """CSV içe aktarma (Sadece Writer erişebilir)."""
     form = CSVImportForm(request.POST or None, request.FILES or None)
     errors = []
     if request.method == "POST" and form.is_valid():
@@ -112,3 +132,25 @@ def csv_import(request):
                 messages.success(request, f"{count} kayıt içe aktarıldı.")
                 return redirect("iris_app:sample_list")
     return render(request, "iris_app/csv_import.html", {"form": form, "errors": errors[:50], "error_count": len(errors)})
+
+
+def register_view(request):
+    """Yeni kullanıcı kaydı ve rol ataması (Writer / Reader)."""
+    if request.user.is_authenticated:
+        return redirect("home")
+
+    if request.method == "POST":
+        form = CustomUserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, f"Kayıt başarılı! Hoş geldin {user.username}.")
+            return redirect("home")
+    else:
+        form = CustomUserCreationForm()
+    return render(request, "auth_pages/register.html", {"form": form})
+
+
+def access_denied_view(request):
+    """Reader rolündeki kullanıcı yazma/silme işlemlerine erişmeye çalıştığında gösterilir."""
+    return render(request, "auth_pages/access_denied.html", status=403)

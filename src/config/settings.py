@@ -127,3 +127,15 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'home'      # Giriş yapınca config/urls.py'deki 'home' üzerinden sample_list'e atar
+LOGOUT_REDIRECT_URL = 'login'
+
+# Şifre sıfırlama linkini terminale (konsola) yazdırır
+MAILERS = {
+    'default': {
+        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    }
+}

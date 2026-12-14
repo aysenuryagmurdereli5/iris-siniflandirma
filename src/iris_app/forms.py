@@ -2,7 +2,8 @@ from django import forms
 from django.db.models import Q
 
 from .models import BotanicalLocation, IrisSample
-
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User, Group
 MEASUREMENT_FIELDS = ["sepal_length", "sepal_width", "petal_length", "petal_width"]
 
 
@@ -88,3 +89,30 @@ class CSVImportForm(forms.Form):
         if f.size > 2 * 1024 * 1024:
             raise forms.ValidationError("Dosya boyutu en fazla 2 MB olabilir.")
         return f
+
+class CustomUserCreationForm(UserCreationForm):
+    ROLE_CHOICES = [
+        ('Writer', 'Writer (Veri Ekleme, Düzenleme, Silme ve CSV İçe Aktarma Yetkili)'),
+        ('Reader', 'Reader (Sadece Listeleme, Detay ve Arama Yetkili)'),
+    ]
+    email = forms.EmailField(required=True, label="E-posta Adresi")
+    role = forms.ChoiceField(
+        choices=ROLE_CHOICES,
+        required=True,
+        label="Kullanıcı Rolü",
+        widget=forms.RadioSelect
+    )
+
+    class Meta:
+        model = User
+        fields = ('username', 'email', 'role')
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.cleaned_data['email']
+        if commit:
+            user.save()
+            role_name = self.cleaned_data['role']
+            group, created = Group.objects.get_or_create(name=role_name)
+            user.groups.add(group)
+        return user

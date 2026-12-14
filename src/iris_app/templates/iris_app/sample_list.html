@@ -3,6 +3,12 @@
 {% block content %}
 <h1>Iris Kayıtları <small>({{ total }})</small></h1>
 
+{% if user.groups.all.0.name != 'Writer' and not user.is_superuser %}
+  <div class="card" style="background:#eef4fa; border-color:#b8d4f0;">
+    <strong>Bilgi:</strong> Sisteme <strong>Reader (Gözlemci)</strong> rolü ile giriş yaptınız. Kayıtları arayabilir, detayları inceleyebilir ve CSV olarak dışa aktarabilirsiniz; ancak ekleme, düzenleme ve silme yetkiniz kapalıdır.
+  </div>
+{% endif %}
+
 <form method="get" class="card">
   <div class="filters">
     {% for field in form %}
@@ -13,29 +19,40 @@
     <button type="submit" class="btn btn-primary">Ara / Filtrele</button>
     <a class="btn" href="{% url 'iris_app:sample_list' %}">Temizle</a>
     <a class="btn" href="{% url 'iris_app:csv_export' %}?{{ querystring }}">Sonuçları CSV indir</a>
-    <a class="btn btn-primary" href="{% url 'iris_app:sample_create' %}">+ Yeni Kayıt</a>
+    {% if user.groups.all.0.name == 'Writer' or user.is_superuser %}
+      <a class="btn btn-primary" href="{% url 'iris_app:sample_create' %}">+ Yeni Kayıt</a>
+    {% endif %}
   </div>
 </form>
 
+{% if user.groups.all.0.name == 'Writer' or user.is_superuser %}
 <form method="post" action="{% url 'iris_app:sample_bulk_delete' %}" onsubmit="return confirm('Seçili kayıtlar silinsin mi?');">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
+{% endif %}
+
   <table>
     <thead><tr>
-      <th><input type="checkbox" onclick="document.querySelectorAll('.sel').forEach(c=>c.checked=this.checked)" aria-label="Tümünü seç"></th>
+      {% if user.groups.all.0.name == 'Writer' or user.is_superuser %}
+        <th><input type="checkbox" onclick="document.querySelectorAll('.sel').forEach(c=>c.checked=this.checked)" aria-label="Tümünü seç"></th>
+      {% endif %}
       <th>ID</th><th>Sepal L</th><th>Sepal W</th><th>Petal L</th><th>Petal W</th><th>Tür</th><th>İstasyon</th><th>İşlemler</th>
     </tr></thead>
     <tbody>
     {% for s in page_obj %}
       <tr>
-        <td><input class="sel" type="checkbox" name="selected" value="{{ s.pk }}"></td>
+        {% if user.groups.all.0.name == 'Writer' or user.is_superuser %}
+          <td><input class="sel" type="checkbox" name="selected" value="{{ s.pk }}"></td>
+        {% endif %}
         <td>{{ s.pk }}</td><td>{{ s.sepal_length }}</td><td>{{ s.sepal_width }}</td>
         <td>{{ s.petal_length }}</td><td>{{ s.petal_width }}</td>
         <td>{{ s.get_species_display }}</td><td>{{ s.location|default:"—" }}</td>
         <td>
-          <a href="{% url 'iris_app:sample_detail' s.pk %}">Detay</a> ·
-          <a href="{% url 'iris_app:sample_update' s.pk %}">Düzenle</a> ·
-          <a href="{% url 'iris_app:sample_delete' s.pk %}">Sil</a>
+          <a href="{% url 'iris_app:sample_detail' s.pk %}">Detay</a>
+          {% if user.groups.all.0.name == 'Writer' or user.is_superuser %}
+            · <a href="{% url 'iris_app:sample_update' s.pk %}">Düzenle</a>
+            · <a href="{% url 'iris_app:sample_delete' s.pk %}">Sil</a>
+          {% endif %}
         </td>
       </tr>
     {% empty %}
@@ -43,8 +60,11 @@
     {% endfor %}
     </tbody>
   </table>
+
+{% if user.groups.all.0.name == 'Writer' or user.is_superuser %}
   <div class="actions"><button type="submit" class="btn btn-danger">Seçilenleri Sil</button></div>
 </form>
+{% endif %}
 
 {% if page_obj.paginator.num_pages > 1 %}
 <div class="pager">
