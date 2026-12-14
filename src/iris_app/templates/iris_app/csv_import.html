@@ -1,0 +1,25 @@
+{% extends "iris_app/base.html" %}
+{% block title %}CSV İçe Aktar{% endblock %}
+{% block content %}
+<h1>CSV İçe Aktar</h1>
+<div class="card">
+  <p>Zorunlu sütunlar: <code>sepal_length, sepal_width, petal_length, petal_width, species</code>.
+     İsteğe bağlı: <code>location</code> (mevcut istasyon adı). Tür <code>Iris-setosa</code> veya <code>setosa</code> biçiminde yazılabilir.
+     Ayraç <code>,</code> veya <code>;</code> olabilir. Dosyada tek bir hata varsa hiçbir kayıt eklenmez.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">İçe Aktar</button>
+      <a class="btn" href="{% url 'iris_app:sample_list' %}">İptal</a>
+    </div>
+  </form>
+</div>
+{% if errors %}
+<div class="card">
+  <h2>Hatalar ({{ error_count }})</h2>
+  <ul class="errorlist">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% if error_count > errors|length %}<p>…ilk {{ errors|length }} hata gösteriliyor.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

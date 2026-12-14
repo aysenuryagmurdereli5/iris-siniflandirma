@@ -1,0 +1,15 @@
+{% extends "iris_app/base.html" %}
+{% block title %}Kaydı Sil{% endblock %}
+{% block content %}
+<h1>Kaydı Sil</h1>
+<div class="card">
+  <p><strong>{{ sample }}</strong> kaydını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="actions">
+      <button type="submit" class="btn btn-danger">Evet, sil</button>
+      <a class="btn" href="{% url 'iris_app:sample_detail' sample.pk %}">Vazgeç</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

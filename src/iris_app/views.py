@@ -1,3 +1,114 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 
-# Create your views here.
+from . import csv_utils
+from .forms import CSVImportForm, IrisFilterForm, IrisSampleForm
+from .models import IrisSample
+
+PAGE_SIZE = 15
+
+
+def _filtered_queryset(request):
+    form = IrisFilterForm(request.GET or None)
+    qs = IrisSample.objects.select_related("location")
+    return form, (form.filter_queryset(qs) if request.GET else qs.order_by("id"))
+
+
+def sample_list(request):
+    """Read: listeleme + arama/filtreleme + sayfalama."""
+    form, qs = _filtered_queryset(request)
+    page = Paginator(qs, PAGE_SIZE).get_page(request.GET.get("page"))
+    params = request.GET.copy()
+    params.pop("page", None)
+    return render(request, "iris_app/sample_list.html", {
+        "form": form,
+        "page_obj": page,
+        "total": page.paginator.count,
+        "querystring": params.urlencode(),
+    })
+
+
+def sample_detail(request, pk):
+    """Read: detay."""
+    sample = get_object_or_404(IrisSample.objects.select_related("location"), pk=pk)
+    return render(request, "iris_app/sample_detail.html", {"sample": sample})
+
+
+def sample_create(request):
+    """Create."""
+    form = IrisSampleForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        sample = form.save()
+        messages.success(request, f"Kayıt #{sample.pk} başarıyla eklendi.")
+        return redirect("iris_app:sample_detail", pk=sample.pk)
+    return render(request, "iris_app/sample_form.html", {"form": form, "title": "Yeni Iris Kaydı"})
+
+
+def sample_update(request, pk):
+    """Update."""
+    sample = get_object_or_404(IrisSample, pk=pk)
+    form = IrisSampleForm(request.POST or None, instance=sample)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"Kayıt #{sample.pk} güncellendi.")
+        return redirect("iris_app:sample_detail", pk=sample.pk)
+    return render(request, "iris_app/sample_form.html", {"form": form, "title": f"Kayıt #{sample.pk} Düzenle", "sample": sample})
+
+
+def sample_delete(request, pk):
+    """Delete (onay sayfalı)."""
+    sample = get_object_or_404(IrisSample, pk=pk)
+    if request.method == "POST":
+        sample.delete()
+        messages.success(request, f"Kayıt #{pk} silindi.")
+        return redirect("iris_app:sample_list")
+    return render(request, "iris_app/sample_confirm_delete.html", {"sample": sample})
+
+
+@require_POST
+def sample_bulk_delete(request):
+    """Listeden seçilen kayıtları toplu siler."""
+    ids = [i for i in request.POST.getlist("selected") if i.isdigit()]
+    if not ids:
+        messages.warning(request, "Silmek için en az bir kayıt seçin.")
+    else:
+        deleted, _ = IrisSample.objects.filter(pk__in=ids).delete()
+        messages.success(request, f"{deleted} kayıt silindi.")
+    return redirect(request.POST.get("next") or reverse("iris_app:sample_list"))
+
+
+def csv_export(request):
+    """Aktif filtreyle eşleşen kayıtları CSV olarak indirir."""
+    _, qs = _filtered_queryset(request)
+    stamp = timezone.localtime().strftime("%Y%m%d_%H%M")
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="iris_{stamp}.csv"'
+    return csv_utils.write_csv(response, qs)
+
+
+def csv_import(request):
+    """CSV içe aktarma: dosyada hata varsa hiçbir satır eklenmez (hepsi ya da hiçbiri)."""
+    form = CSVImportForm(request.POST or None, request.FILES or None)
+    errors = []
+    if request.method == "POST" and form.is_valid():
+        try:
+            rows, errors = csv_utils.parse_csv(form.cleaned_data["file"])
+        except csv_utils.CSVImportError as exc:
+            form.add_error("file", str(exc))
+        else:
+            if errors:
+                messages.error(request, "Dosyada hatalar var; hiçbir kayıt eklenmedi.")
+            elif not rows:
+                form.add_error("file", "Dosyada eklenecek satır bulunamadı.")
+            else:
+                with transaction.atomic():
+                    count = csv_utils.import_rows(rows)
+                messages.success(request, f"{count} kayıt içe aktarıldı.")
+                return redirect("iris_app:sample_list")
+    return render(request, "iris_app/csv_import.html", {"form": form, "errors": errors[:50], "error_count": len(errors)})
