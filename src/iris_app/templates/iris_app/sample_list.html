@@ -1,7 +1,34 @@
 {% extends "iris_app/base.html" %}
+{% load static %}
 {% block title %}Iris Kayıtları{% endblock %}
 {% block content %}
 <h1>Iris Kayıtları <small>({{ total }})</small></h1>
+<div class="card">
+  <h2>Iris Türleri Rehberi</h2>
+  <div class="species-grid">
+    <div class="species-card">
+      <img src="{% static 'iris_app/img/iris-setosa.svg' %}" alt="Iris Setosa" width="54" height="54">
+      <div>
+        <h3>Iris-setosa</h3>
+        <p>Kısa ve dar taç yaprakları ile diğer türlerden kolayca ayrılır.</p>
+      </div>
+    </div>
+    <div class="species-card">
+      <img src="{% static 'iris_app/img/iris-versicolor.svg' %}" alt="Iris Versicolor" width="54" height="54">
+      <div>
+        <h3>Iris-versicolor</h3>
+        <p>Orta boy yaprak ölçümlerine sahip geçiş türüdür.</p>
+      </div>
+    </div>
+    <div class="species-card">
+      <img src="{% static 'iris_app/img/iris-virginica.svg' %}" alt="Iris Virginica" width="54" height="54">
+      <div>
+        <h3>Iris-virginica</h3>
+        <p>En uzun ve geniş taç yapraklı Iris türüdür.</p>
+      </div>
+    </div>
+  </div>
+</div>
 
 {% if user.groups.all.0.name != 'Writer' and not user.is_superuser %}
   <div class="card" style="background:#eef4fa; border-color:#b8d4f0;">

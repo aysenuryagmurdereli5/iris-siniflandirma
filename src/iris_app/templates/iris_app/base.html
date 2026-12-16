@@ -1,42 +1,11 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Iris Sınıflandırma{% endblock %}</title>
-  {# NOT: Kişi 4 bu dosyayı ortak tasarıma (CSS, navbar) taşıyacak. Şimdilik sade stil. #}
-  <style>
-    body{font-family:system-ui,sans-serif;margin:0;color:#222;background:#f6f7f9}
-    header{background:#2f4858;color:#fff;padding:.8rem 1.5rem;display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap}
-    header a{color:#fff;text-decoration:none}
-    .user-nav{margin-left:auto;display:flex;gap:.8rem;align-items:center;font-size:.9rem}
-    .role-badge{background:#fff;color:#2f4858;padding:.15rem .5rem;border-radius:12px;font-weight:bold;font-size:.8rem}
-    .logout-btn{background:transparent;border:1px solid #fff;color:#fff;padding:.25rem .6rem;border-radius:4px;cursor:pointer;font-size:.85rem}
-    .logout-btn:hover{background:#fff;color:#2f4858}
-    main{max-width:1100px;margin:1.5rem auto;padding:0 1rem}
-    table{border-collapse:collapse;width:100%;background:#fff}
-    th,td{border:1px solid #dde;padding:.45rem .6rem;text-align:left}
-    th{background:#eef1f5}
-    .btn{display:inline-block;padding:.4rem .8rem;border:1px solid #2f4858;border-radius:4px;background:#fff;color:#2f4858;text-decoration:none;cursor:pointer;font-size:.9rem}
-    .btn-primary{background:#2f4858;color:#fff}
-    .btn-danger{border-color:#b3261e;color:#b3261e}
-    .card{background:#fff;padding:1rem 1.2rem;border:1px solid #dde;border-radius:6px;margin-bottom:1rem}
-    .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.6rem}
-    .filters label{display:block;font-size:.8rem;color:#555}
-    .filters input,.filters select{width:100%;box-sizing:border-box;padding:.35rem}
-    .messages{list-style:none;padding:0}
-    .messages li{padding:.6rem 1rem;border-radius:4px;margin-bottom:.5rem;background:#e3f1e6}
-    .messages .error{background:#fbe3e1}.messages .warning{background:#fff3d6}
-    .errorlist{color:#b3261e;margin:.2rem 0;padding-left:1rem}
-    .actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}
-    .pager{display:flex;gap:.6rem;align-items:center;margin-top:1rem}
-    form p{margin:.6rem 0}
-    .auth-box{max-width:440px;margin:2rem auto}
-    .auth-box label{display:block;font-weight:600;margin-bottom:.25rem;font-size:.9rem}
-    .auth-box input[type="text"],.auth-box input[type="email"],.auth-box input[type="password"]{width:100%;box-sizing:border-box;padding:.5rem;border:1px solid #ccd;border-radius:4px}
-    .auth-box .helptext{display:block;font-size:.78rem;color:#666;margin-top:.2rem}
-    .auth-box ul{font-size:.78rem;color:#666;padding-left:1.2rem;margin:.3rem 0}
-  </style>
+  <link rel="stylesheet" href="{% static 'iris_app/css/style.css' %}">
 </head>
 <body>
 <header>
@@ -60,7 +29,7 @@
           Admin
         {% endfor %}
       </span>
-      <form action="{% url 'logout' %}" method="post" style="margin:0;">
+      <form action="{% url 'logout' %}" method="post" class="logout-form">
         {% csrf_token %}
         <button type="submit" class="logout-btn">Çıkış Yap</button>
       </form>
@@ -76,5 +45,8 @@
   {% endif %}
   {% block content %}{% endblock %}
 </main>
+<footer class="site-footer">
+  <div>Iris Sınıflandırma Web Uygulaması &copy; {% now "Y" %}</div>
+</footer>
 </body>
 </html>

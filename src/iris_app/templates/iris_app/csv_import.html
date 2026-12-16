@@ -3,9 +3,11 @@
 {% block content %}
 <h1>CSV İçe Aktar</h1>
 <div class="card">
-  <p>Zorunlu sütunlar: <code>sepal_length, sepal_width, petal_length, petal_width, species</code>.
-     İsteğe bağlı: <code>location</code> (mevcut istasyon adı). Tür <code>Iris-setosa</code> veya <code>setosa</code> biçiminde yazılabilir.
-     Ayraç <code>,</code> veya <code>;</code> olabilir. Dosyada tek bir hata varsa hiçbir kayıt eklenmez.</p>
+  <ol class="steps-list">
+  <li>Zorunlu sütunlar: <code>sepal_length, sepal_width, petal_length, petal_width, species</code> (isteğe bağlı: <code>location</code>).</li>
+  <li>Tür <code>Iris-setosa</code> veya <code>setosa</code> biçiminde, ayraç <code>,</code> veya <code>;</code> olabilir.</li>
+  <li>Dosyada tek bir hata varsa hiçbir kayıt eklenmez.</li>
+</ol>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.as_p }}
