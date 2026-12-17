@@ -1,3 +1,4 @@
+from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
@@ -11,7 +12,22 @@ def make(**kw):
     return IrisSample.objects.create(**{**VALID, **kw})
 
 
-class CrudTests(TestCase):
+def make_user(username, role):
+    """Verilen rolde ("Writer" / "Reader") bir kullanıcı oluşturur."""
+    user = User.objects.create_user(username=username, password="test-parola-123")
+    user.groups.add(Group.objects.get_or_create(name=role)[0])
+    return user
+
+
+class WriterTestCase(TestCase):
+    """Kişi 3 her sayfaya giriş zorunluluğu getirdiği için testler Writer olarak giriş yapar.
+    Writer; listeleme, ekleme, düzenleme, silme ve CSV işlemlerinin hepsini yapabilir."""
+
+    def setUp(self):
+        self.client.force_login(make_user("yazar", "Writer"))
+
+
+class CrudTests(WriterTestCase):
     def test_create(self):
         r = self.client.post(reverse("iris_app:sample_create"), VALID)
         self.assertEqual(IrisSample.objects.count(), 1)
@@ -49,8 +65,9 @@ class CrudTests(TestCase):
         self.assertEqual(self.client.get(reverse("iris_app:sample_detail", args=[999])).status_code, 404)
 
 
-class FilterTests(TestCase):
+class FilterTests(WriterTestCase):
     def setUp(self):
+        super().setUp()  # önce Writer olarak giriş yap
         self.loc = BotanicalLocation.objects.create(name="Ankara Botanik", region="Ankara", established_date="2000-01-01")
         make(location=self.loc)
         make(species="Iris-virginica", sepal_length=7.7, petal_length=6.7)
@@ -81,7 +98,7 @@ class FilterTests(TestCase):
         self.assertEqual(len(r.context["page_obj"]), 8)
 
 
-class CsvTests(TestCase):
+class CsvTests(WriterTestCase):
     def upload(self, text, name="a.csv"):
         return self.client.post(reverse("iris_app:csv_import"), {"file": SimpleUploadedFile(name, text.encode("utf-8-sig"))})
 
@@ -115,3 +132,30 @@ class CsvTests(TestCase):
         IrisSample.objects.all().delete()
         self.upload(body)
         self.assertEqual(IrisSample.objects.get().species, "Iris-virginica")
+
+class AccessControlTests(TestCase):
+    """Kişi 3'ün yetkilendirme kurallarının (giriş zorunlu, Reader sadece okur) testleri."""
+
+    def test_anonymous_is_redirected_to_login(self):
+        r = self.client.get(reverse("iris_app:sample_list"))
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/login/", r["Location"])
+
+    def test_reader_can_read_and_export(self):
+        self.client.force_login(make_user("okur", "Reader"))
+        make()
+        self.assertEqual(self.client.get(reverse("iris_app:sample_list")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("iris_app:csv_export")).status_code, 200)
+
+    def test_reader_cannot_write(self):
+        self.client.force_login(make_user("okur", "Reader"))
+        s = make()
+        # Reader yazma sayfalarına girmeye çalışınca "erişim reddedildi" sayfasına yönlenir
+        for name, args in [("sample_create", []), ("sample_update", [s.pk]),
+                           ("sample_delete", [s.pk]), ("csv_import", [])]:
+            r = self.client.get(reverse(f"iris_app:{name}", args=args))
+            self.assertEqual(r.status_code, 302, name)
+            self.assertIn("access-denied", r["Location"], name)
+        # POST ile de kayıt silinememeli
+        self.client.post(reverse("iris_app:sample_delete", args=[s.pk]))
+        self.assertEqual(IrisSample.objects.count(), 1)
