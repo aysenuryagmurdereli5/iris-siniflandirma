@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="card auth-box">
-    <h1 style="margin-top:0">Sisteme Giriş Yap</h1>
+    <h1 class="auth-title">Sisteme Giriş Yap</h1>
     {% if form.errors %}
         <ul class="messages"><li class="error">Kullanıcı adı veya şifre hatalı!</li></ul>
     {% endif %}
@@ -11,10 +11,10 @@
         {% csrf_token %}
         {{ form.as_p }}
         <div class="actions">
-            <button type="submit" class="btn btn-primary" style="width:100%">Giriş Yap</button>
+            <button type="submit" class="btn btn-primary btn-block">Giriş Yap</button>
         </div>
     </form>
-    <p style="font-size:.9rem"><a href="{% url 'password_reset' %}">Şifremi Unuttum</a></p>
-    <p style="margin-bottom:0;font-size:.9rem">Hesabınız yok mu? <a href="{% url 'register' %}">Kayıt Ol</a></p>
+    <p class="auth-links"><a href="{% url 'password_reset' %}">Şifremi Unuttum</a></p>
+    <p class="auth-links last">Hesabınız yok mu? <a href="{% url 'register' %}">Kayıt Ol</a></p>
 </div>
 {% endblock %}

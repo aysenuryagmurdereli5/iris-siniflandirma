@@ -12,10 +12,13 @@
   </div>
 </form>
 
-{% if result %}
+{% if selected %}
 <div class="card">
-  <h2>Sonuç: {{ result.consensus }}</h2>
-  <p>Üç algoritmanın çoğunluk oyu (eşitlikte Random Forest) <strong>{{ result.consensus }}</strong>.</p>
+  <h2>Tahmin ({{ selected.label }}): {{ selected.species }}</h2>
+  <p>Güven oranı: <strong>%{{ selected.confidence }}</strong></p>
+  <h3>Tüm algoritmaların sonucu</h3>
+  <p>Ortak karar: <strong>{{ result.consensus }}</strong></p>
+
   <table>
     <thead><tr><th>Algoritma</th><th>Tahmin</th><th>Güven</th></tr></thead>
     <tbody>
@@ -43,17 +46,18 @@
 <div class="card">
   <h2>Son tahminler</h2>
   <table>
-    <thead><tr><th>Zaman</th><th>Kullanıcı</th><th>Ölçümler (SL, SW, PL, PW)</th><th>KNN</th><th>Tree</th><th>Forest</th><th>Ortak karar</th></tr></thead>
+    <thead><tr><th>Zaman</th><th>Kullanıcı</th><th>Ölçümler (SL, SW, PL, PW)</th><th>Seçilen</th><th>KNN</th><th>Tree</th><th>Forest</th><th>Ortak karar</th></tr></thead>
     <tbody>
     {% for h in history %}
       <tr>
         <td>{{ h.created_at|date:"d.m.Y H:i" }}</td><td>{{ h.user.username }}</td>
         <td>{{ h.sepal_length }}, {{ h.sepal_width }}, {{ h.petal_length }}, {{ h.petal_width }}</td>
+        <td>{{ h.selected_algorithm|default:"—" }}</td>
         <td>{{ h.knn_species }}</td><td>{{ h.decision_tree_species }}</td><td>{{ h.random_forest_species }}</td>
         <td><strong>{{ h.consensus }}</strong></td>
       </tr>
     {% empty %}
-      <tr><td colspan="7">Henüz tahmin yapılmadı.</td></tr>
+      <tr><td colspan="8">Henüz tahmin yapılmadı.</td></tr>
     {% endfor %}
     </tbody>
   </table>

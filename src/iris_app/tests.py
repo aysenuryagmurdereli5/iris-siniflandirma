@@ -41,7 +41,7 @@ class CrudTests(WriterTestCase):
     def test_list_and_detail(self):
         s = make()
         self.assertContains(self.client.get(reverse("iris_app:sample_list")), "Iris Setosa")
-        self.assertContains(self.client.get(reverse("iris_app:sample_detail", args=[s.pk])), "5.1")
+        self.assertContains(self.client.get(reverse("iris_app:sample_detail", args=[s.pk])), "5,1")  # dil tr: ondalık virgül
 
     def test_update(self):
         s = make()

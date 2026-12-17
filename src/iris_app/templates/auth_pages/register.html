@@ -3,14 +3,14 @@
 
 {% block content %}
 <div class="card auth-box">
-    <h1 style="margin-top:0">Yeni Hesap Oluştur</h1>
+    <h1 class="auth-title">Yeni Hesap Oluştur</h1>
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
+        {{ form.as_div }}
         <div class="actions">
-            <button type="submit" class="btn btn-primary" style="width:100%">Kayıt Ol</button>
+            <button type="submit" class="btn btn-primary btn-block">Kayıt Ol</button>
         </div>
     </form>
-    <p style="margin-bottom:0;font-size:.9rem">Zaten hesabınız var mı? <a href="{% url 'login' %}">Giriş Yap</a></p>
+    <p class="auth-links last">Zaten hesabınız var mı? <a href="{% url 'login' %}">Giriş Yap</a></p>
 </div>
 {% endblock %}

@@ -5,6 +5,7 @@ Serializer = Python nesnesi <-> JSON dönüştürücüsü. Aynı zamanda gelen J
 """
 from rest_framework import serializers
 
+from . import ml
 from .models import IrisSample, PredictionHistory
 
 # Ölçüm alanları için ortak kural: 0.1 ile 20 cm arası (web formuyla aynı)
@@ -35,8 +36,13 @@ class IrisSampleSerializer(serializers.ModelSerializer):
         return obj.location.name if obj.location else None
 
 
-class PredictionInputSerializer(serializers.Serializer):
-    """Tahmin isteği: sadece 4 ölçüm."""
+class PredictionAlgorithmSerializer(serializers.Serializer):
+    """Sadece algoritma seçimi (kayıtlı çiçek üzerinden tahminde ölçümler kayıttan gelir)."""
+    algorithm = serializers.ChoiceField(choices=ml.ALGORITHM_CHOICES, default="random_forest")
+
+
+class PredictionInputSerializer(PredictionAlgorithmSerializer):
+    """Tahmin isteği: 4 ölçüm + isteğe bağlı algoritma seçimi (knn / decision_tree / random_forest)."""
     sepal_length = serializers.FloatField(**MEASUREMENT_RULES)
     sepal_width = serializers.FloatField(**MEASUREMENT_RULES)
     petal_length = serializers.FloatField(**MEASUREMENT_RULES)
@@ -52,6 +58,6 @@ class PredictionHistorySerializer(serializers.ModelSerializer):
         fields = [
             "id", "user", "sample", "sepal_length", "sepal_width", "petal_length", "petal_width",
             "knn_species", "knn_confidence", "decision_tree_species", "decision_tree_confidence",
-            "random_forest_species", "random_forest_confidence", "consensus", "created_at",
+            "random_forest_species", "random_forest_confidence", "consensus", "selected_algorithm", "created_at",
         ]
         read_only_fields = fields

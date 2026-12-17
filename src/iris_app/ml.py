@@ -109,6 +109,10 @@ def _load_models():
     return {key: joblib.load(MODEL_DIR / f"{key}.joblib") for key in ALGORITHMS}
 
 
+# Formlarda ve API'de seçenek olarak gösterilen (anahtar, görünen ad) listesi
+ALGORITHM_CHOICES = [(key, label) for key, (label, _) in ALGORITHMS.items()]
+
+
 def predict(sepal_length, sepal_width, petal_length, petal_width):
     """
     4 ölçüme göre üç algoritmayla tahmin yapar.

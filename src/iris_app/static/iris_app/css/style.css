@@ -237,7 +237,8 @@ tbody tr:hover {
   margin-top: 1rem;
 }
 
-form p {
+form p,
+.auth-box form > div:not(.actions) {
   margin: 0.65rem 0;
 }
 
@@ -328,4 +329,37 @@ form p {
   .user-nav {
     margin-left: 0;
   }
+}
+/* ---- Eskiden şablonlarda inline yazılan stiller (artık burada) ---- */
+.auth-title {
+  margin-top: 0;
+}
+
+.title-danger {
+  margin-top: 0;
+  color: var(--danger);
+}
+
+.auth-note {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.auth-links {
+  font-size: 0.9rem;
+}
+
+.auth-links.last {
+  margin-bottom: 0;
+}
+
+.btn-block {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+.info-card {
+  background: #eef4fa;
+  border-color: #b8d4f0;
 }

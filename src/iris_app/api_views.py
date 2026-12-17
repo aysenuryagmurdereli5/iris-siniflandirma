@@ -19,7 +19,8 @@ from . import ml
 from .forms import IrisFilterForm
 from .models import IrisSample, PredictionHistory
 from .serializers import (
-    IrisSampleSerializer, PredictionHistorySerializer, PredictionInputSerializer,
+    IrisSampleSerializer, PredictionAlgorithmSerializer, PredictionHistorySerializer,
+    PredictionInputSerializer,
 )
 from .views import is_writer
 
@@ -34,9 +35,10 @@ class IsWriterOrReadOnly(BasePermission):
         return request.method in SAFE_METHODS or is_writer(request.user)
 
 
-def _result_payload(history, result):
-    """Tahmin cevabı: kaydedilen geçmiş satırı + ortak karar."""
-    data = PredictionHistorySerializer(history).data
+def _result_payload(history, result, algorithm):
+    """Tahmin cevabı: kaydedilen geçmiş satırı + seçilen algoritmanın tahmini + üçünün sonucu."""
+    data = dict(PredictionHistorySerializer(history).data)
+    data["selected"] = {"algorithm": algorithm, **result["predictions"][algorithm]}
     data["predictions"] = result["predictions"]
     return data
 
@@ -57,26 +59,33 @@ class IrisSampleViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def predict(self, request, pk=None):
-        """Kayıtlı çiçeğin ölçümleriyle tahmin yapar (Reader da yapabilir) ve geçmişe yazar."""
+        """Kayıtlı çiçeğin ölçümleriyle tahmin yapar (Reader da yapabilir) ve geçmişe yazar.
+        İsteğe bağlı gövde: {"algorithm": "knn"}  (varsayılan random_forest)."""
         sample = self.get_object()
+        options = PredictionAlgorithmSerializer(data=request.data)
+        options.is_valid(raise_exception=True)
+        algorithm = options.validated_data["algorithm"]
         values = {f: getattr(sample, f) for f in ml.FEATURES}
         result = ml.predict(**values)
-        history = PredictionHistory.record(request.user, values, result, sample=sample)
-        return Response(_result_payload(history, result), status=status.HTTP_201_CREATED)
+        history = PredictionHistory.record(request.user, values, result, sample=sample, algorithm=algorithm)
+        return Response(_result_payload(history, result, algorithm), status=status.HTTP_201_CREATED)
 
 
 class PredictView(GenericAPIView):
-    """4 ölçümle tahmin: POST /api/predict/  gövde: {"sepal_length": 5.1, ...}"""
+    """4 ölçüm + algoritma ile tahmin:
+    POST /api/predict/  gövde: {"sepal_length": 5.1, "sepal_width": 3.5, "petal_length": 1.4,
+                               "petal_width": 0.2, "algorithm": "knn"}"""
     serializer_class = PredictionInputSerializer
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)  # hatalıysa otomatik 400 döner
-        values = serializer.validated_data
+        values = dict(serializer.validated_data)
+        algorithm = values.pop("algorithm")
         result = ml.predict(**values)
-        history = PredictionHistory.record(request.user, dict(values), result)
-        return Response(_result_payload(history, result), status=status.HTTP_201_CREATED)
+        history = PredictionHistory.record(request.user, values, result, algorithm=algorithm)
+        return Response(_result_payload(history, result, algorithm), status=status.HTTP_201_CREATED)
 
 
 class PredictionHistoryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):

@@ -20,22 +20,38 @@ class PredictPageTests(TestCase):
     def test_reader_can_predict_and_history_is_saved(self):
         user = make_user("okur", "Reader")
         self.client.force_login(user)
-        r = self.client.post(reverse("iris_app:predict"), SETOSA)
+        r = self.client.post(reverse("iris_app:predict"), {**SETOSA, "algorithm": "knn"})
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Iris-setosa")
+        self.assertEqual(r.context["selected"]["label"], "KNN")  # seçilen algoritma vurgulanır
         h = PredictionHistory.objects.get()
         self.assertEqual(h.user, user)
         self.assertEqual(h.consensus, "Iris-setosa")
+        self.assertEqual(h.selected_algorithm, "knn")
+
+    def test_each_algorithm_option_works(self):
+        """Ödev şartı: en az 3 algoritma seçeneği ve seçilenin kullanılması."""
+        self.client.force_login(make_user("okur", "Reader"))
+        for key, label in (("knn", "KNN"), ("decision_tree", "Decision Tree"), ("random_forest", "Random Forest")):
+            r = self.client.post(reverse("iris_app:predict"), {**SETOSA, "algorithm": key})
+            self.assertEqual(r.context["selected"]["label"], label)
+        self.assertEqual(PredictionHistory.objects.count(), 3)
 
     def test_invalid_input_is_rejected(self):
         self.client.force_login(make_user("okur", "Reader"))
-        self.client.post(reverse("iris_app:predict"), {**SETOSA, "sepal_length": 99})
+        self.client.post(reverse("iris_app:predict"), {**SETOSA, "algorithm": "knn", "sepal_length": 99})
+        self.assertEqual(PredictionHistory.objects.count(), 0)
+
+    def test_unknown_algorithm_is_rejected(self):
+        """Listede olmayan bir algoritma adı gönderilirse tahmin yapılmaz."""
+        self.client.force_login(make_user("okur", "Reader"))
+        self.client.post(reverse("iris_app:predict"), {**SETOSA, "algorithm": "xyz"})
         self.assertEqual(PredictionHistory.objects.count(), 0)
 
     def test_users_see_only_their_own_history(self):
         a, b = make_user("a", "Reader"), make_user("b", "Reader")
         self.client.force_login(a)
-        self.client.post(reverse("iris_app:predict"), SETOSA)
+        self.client.post(reverse("iris_app:predict"), {**SETOSA, "algorithm": "knn"})
         self.client.force_login(b)
         r = self.client.get(reverse("iris_app:predict"))
         self.assertEqual(len(r.context["history"]), 0)
@@ -97,6 +113,28 @@ class ApiTests(TestCase):
         self.assertEqual(r.data["consensus"], "Iris-setosa")
         self.assertEqual(set(r.data["predictions"]), {"knn", "decision_tree", "random_forest"})
         self.assertEqual(PredictionHistory.objects.count(), 1)
+
+    def test_predict_uses_selected_algorithm(self):
+        """Seçilen algoritma cevapta 'selected' olarak döner ve geçmişe yazılır."""
+        for key in ("knn", "decision_tree", "random_forest"):
+            r = self.reader.post(reverse("api:predict"), {**SETOSA, "algorithm": key}, format="json")
+            self.assertEqual(r.status_code, 201)
+            self.assertEqual(r.data["selected"]["algorithm"], key)
+            self.assertEqual(r.data["selected"]["species"], r.data["predictions"][key]["species"])
+            self.assertEqual(r.data["selected_algorithm"], key)
+
+    def test_predict_rejects_unknown_algorithm(self):
+        r = self.reader.post(reverse("api:predict"), {**SETOSA, "algorithm": "xyz"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("algorithm", r.data)
+
+    def test_sample_predict_accepts_algorithm(self):
+        s = make()
+        r = self.reader.post(reverse("api:sample-predict", args=[s.pk]), {"algorithm": "knn"}, format="json")
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data["selected"]["algorithm"], "knn")
+        r = self.reader.post(reverse("api:sample-predict", args=[s.pk]), {"algorithm": "xyz"}, format="json")
+        self.assertEqual(r.status_code, 400)
 
     def test_predict_validation(self):
         r = self.reader.post(reverse("api:predict"), {"sepal_length": 5}, format="json")

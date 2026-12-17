@@ -1,4 +1,4 @@
-"""Tahmin sayfası (Kişi 5): kullanıcı 4 ölçümü girer, üç algoritmanın tahminini görür."""
+"""Tahmin sayfası (Kişi 5): kullanıcı 4 ölçümü girer, bir algoritma seçer ve tahmini görür."""
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -9,19 +9,25 @@ from .models import PredictionHistory
 
 
 class PredictionForm(forms.Form):
-    """Tahmin için girilen 4 ölçüm. Değer aralığı kayıt formundaki kuralla aynı (0-20 cm)."""
+    """Tahmin için girilen 4 ölçüm + algoritma seçimi. Değer aralığı kayıt formundaki kuralla aynı (0-20 cm)."""
+
+    LABELS = {
+        "sepal_length": "Sepal Length (cm)", "sepal_width": "Sepal Width (cm)",
+        "petal_length": "Petal Length (cm)", "petal_width": "Petal Width (cm)",
+    }
+
+    # Seçenekler ml.ALGORITHMS'ten gelir: yeni algoritma eklenince form kendiliğinden güncellenir
+    algorithm = forms.ChoiceField(label="Algoritma", choices=ml.ALGORITHM_CHOICES)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        labels = {
-            "sepal_length": "Sepal Length (cm)", "sepal_width": "Sepal Width (cm)",
-            "petal_length": "Petal Length (cm)", "petal_width": "Petal Width (cm)",
-        }
         for name in ml.FEATURES:
             self.fields[name] = forms.FloatField(
-                label=labels[name], min_value=0.1, max_value=20,
+                label=self.LABELS[name], min_value=0.1, max_value=20,
                 widget=forms.NumberInput(attrs={"step": "0.1", "min": "0.1", "max": "20"}),
             )
+        # Ekranda önce 4 ölçüm, en sonda algoritma seçimi görünsün
+        self.order_fields([*ml.FEATURES, "algorithm"])
 
 
 @login_required
@@ -29,10 +35,19 @@ def predict_view(request):
     """Reader ve Writer ikisi de tahmin yapabilir (iris kayıtlarını değiştirmediği için)."""
     form = PredictionForm(request.POST or None)
     result = None
+    selected = None
+
     if request.method == "POST" and form.is_valid():
-        values = form.cleaned_data
+        values = dict(form.cleaned_data)
+        algorithm = values.pop("algorithm")
         result = ml.predict(**values)
-        PredictionHistory.record(request.user, values, result)  # geçmişe kaydet
+        # Kullanıcının seçtiği algoritmanın tahmini ana sonuç olarak gösterilir
+        chosen = result["predictions"][algorithm]
+        selected = {
+            "label": chosen["label"], "species": chosen["species"],
+            "confidence": round(chosen["confidence"] * 100, 1),
+        }
+        PredictionHistory.record(request.user, values, result, algorithm=algorithm)
         messages.success(request, "Tahmin yapıldı ve geçmişe kaydedildi.")
 
     # Kullanıcı kendi geçmişini görür (superuser hepsini görür)
@@ -55,6 +70,7 @@ def predict_view(request):
     return render(request, "iris_app/predict.html", {
         "form": form,
         "result": result,
+        "selected": selected,
         "result_rows": result_rows,
         "history": history[:10],
         "metrics_rows": metrics_rows,

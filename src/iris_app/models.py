@@ -85,6 +85,8 @@ class PredictionHistory(models.Model):
     random_forest_species = models.CharField(max_length=30, verbose_name="Random Forest Tahmini")
     random_forest_confidence = models.FloatField(verbose_name="Random Forest Güveni")
     consensus = models.CharField(max_length=30, verbose_name="Ortak Karar")
+    # Kullanıcının tahmin sayfasında/API'de seçtiği algoritma (knn / decision_tree / random_forest)
+    selected_algorithm = models.CharField(max_length=20, blank=True, default="", verbose_name="Seçilen Algoritma")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Tahmin Zamanı")
 
     class Meta:
@@ -96,7 +98,7 @@ class PredictionHistory(models.Model):
         return f"{self.user} -> {self.consensus} ({self.created_at:%d.%m.%Y %H:%M})"
 
     @classmethod
-    def record(cls, user, values, result, sample=None):
+    def record(cls, user, values, result, sample=None, algorithm=""):
         """ml.predict() sonucunu veritabanına kaydeder. values: 4 ölçümlik sözlük."""
         p = result["predictions"]
         return cls.objects.create(
@@ -106,5 +108,5 @@ class PredictionHistory(models.Model):
             decision_tree_confidence=p["decision_tree"]["confidence"],
             random_forest_species=p["random_forest"]["species"],
             random_forest_confidence=p["random_forest"]["confidence"],
-            consensus=result["consensus"],
+            consensus=result["consensus"], selected_algorithm=algorithm,
         )

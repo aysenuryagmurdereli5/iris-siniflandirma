@@ -30,7 +30,7 @@ class IrisSampleAdmin(admin.ModelAdmin):
 
 @admin.register(PredictionHistory)
 class PredictionHistoryAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'consensus', 'knn_species', 'decision_tree_species',
+    list_display = ('id', 'user', 'selected_algorithm', 'consensus', 'knn_species', 'decision_tree_species',
                     'random_forest_species', 'created_at')
     list_filter = ('consensus', 'user')
     date_hierarchy = 'created_at'

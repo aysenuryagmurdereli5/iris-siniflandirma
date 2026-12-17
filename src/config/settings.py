@@ -63,6 +63,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "iris_app.context_processors.roles",  # şablonlarda {{ is_writer }} kullanılabilsin
             ],
         },
     },
@@ -104,9 +105,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "tr"
 
-TIME_ZONE = "UTC"
+TIME_ZONE = "Europe/Istanbul"
 
 USE_I18N = True
 
@@ -119,26 +120,12 @@ USE_TZ = True
 STATIC_URL = "static/"
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
-
-
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'      # Giriş yapınca config/urls.py'deki 'home' üzerinden sample_list'e atar
 LOGOUT_REDIRECT_URL = 'login'
 
-# Şifre sıfırlama linkini terminale (konsola) yazdırır
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    }
-}
+# Şifre sıfırlama e-postası gönderilmez, link terminale (konsola) yazdırılır
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 
 # Django REST Framework ayarları (Kişi 5)
