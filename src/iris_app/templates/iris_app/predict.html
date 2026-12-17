@@ -12,10 +12,13 @@
   </div>
 </form>
 
-{% if result %}
+{% if selected %}
 <div class="card">
-  <h2>Sonuç: {{ result.consensus }}</h2>
-  <p>Üç algoritmanın çoğunluk oyu (eşitlikte Random Forest) <strong>{{ result.consensus }}</strong>.</p>
+  <h2>Tahmin ({{ selected.label }}): {{ selected.species }}</h2>
+  <p>Güven oranı: <strong>%{{ selected.confidence }}</strong></p>
+  <h3>Tüm algoritmaların sonucu</h3>
+  <p>Ortak karar: <strong>{{ result.consensus }}</strong></p>
+
   <table>
     <thead><tr><th>Algoritma</th><th>Tahmin</th><th>Güven</th></tr></thead>
     <tbody>

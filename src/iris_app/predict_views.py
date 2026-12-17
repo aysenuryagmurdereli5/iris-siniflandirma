@@ -11,6 +11,15 @@ from .models import PredictionHistory
 class PredictionForm(forms.Form):
     """Tahmin için girilen 4 ölçüm. Değer aralığı kayıt formundaki kuralla aynı (0-20 cm)."""
 
+        algorithm = forms.ChoiceField(
+        label="Algoritma",
+        choices=[
+            ("decision_tree", "Decision Tree"),
+            ("knn", "KNN"),
+            ("random_forest", "Random Forest"),
+        ],
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         labels = {
@@ -29,11 +38,22 @@ def predict_view(request):
     """Reader ve Writer ikisi de tahmin yapabilir (iris kayıtlarını değiştirmediği için)."""
     form = PredictionForm(request.POST or None)
     result = None
+    selected = None
+
     if request.method == "POST" and form.is_valid():
-        values = form.cleaned_data
+        values = form.cleaned_data.copy()
+        algo = values.pop("algorithm")
         result = ml.predict(**values)
-        PredictionHistory.record(request.user, values, result)  # geçmişe kaydet
+        PredictionHistory.record(request.user, values, result)
+        p = result["predictions"].get(algo)
+        if p:
+            selected = {
+                "label": p["label"],
+                "species": p["species"],
+                "confidence": round(p["confidence"] * 100, 1),
+            }
         messages.success(request, "Tahmin yapıldı ve geçmişe kaydedildi.")
+
 
     # Kullanıcı kendi geçmişini görür (superuser hepsini görür)
     history = PredictionHistory.objects.select_related("user")
@@ -58,4 +78,6 @@ def predict_view(request):
         "result_rows": result_rows,
         "history": history[:10],
         "metrics_rows": metrics_rows,
+        "selected": selected,
+
     })
