@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import BotanicalLocation, IrisSample
+from .models import BotanicalLocation, IrisSample, PredictionHistory
 
 
 @admin.register(BotanicalLocation)
@@ -26,3 +26,11 @@ class IrisSampleAdmin(admin.ModelAdmin):
     search_fields = ('species', 'location__name')
     list_editable = ('species',)
     ordering = ('id',)
+
+
+@admin.register(PredictionHistory)
+class PredictionHistoryAdmin(admin.ModelAdmin):
+    list_display = ('id', 'user', 'consensus', 'knn_species', 'decision_tree_species',
+                    'random_forest_species', 'created_at')
+    list_filter = ('consensus', 'user')
+    date_hierarchy = 'created_at'

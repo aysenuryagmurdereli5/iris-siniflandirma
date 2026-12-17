@@ -12,6 +12,7 @@
   <strong>🌸 Iris Sınıflandırma</strong>
   {% if user.is_authenticated %}
     <a href="{% url 'iris_app:sample_list' %}">Kayıtlar</a>
+    <a href="{% url 'iris_app:predict' %}">Tahmin Et</a>
     {% if user.groups.all.0.name == 'Writer' or user.is_superuser %}
       <a href="{% url 'iris_app:sample_create' %}">Yeni Kayıt</a>
       <a href="{% url 'iris_app:csv_import' %}">CSV İçe Aktar</a>

@@ -8,6 +8,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", RedirectView.as_view(pattern_name="iris_app:sample_list"), name="home"),
     path("iris/", include("iris_app.urls")),
+    path("api/", include("iris_app.api_urls")),  # REST API (Kişi 5)
 
     # Kullanıcı Yönetimi (Register, Login, Logout, Access Denied)
     path("register/", iris_views.register_view, name="register"),

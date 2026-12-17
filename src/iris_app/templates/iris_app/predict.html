@@ -1,0 +1,61 @@
+{% extends "iris_app/base.html" %}
+{% block title %}Tür Tahmini{% endblock %}
+{% block content %}
+<h1>Tür Tahmini</h1>
+<p>Bir çiçeğin ölçümlerini girin; KNN, Decision Tree ve Random Forest algoritmaları türünü tahmin etsin.</p>
+
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="actions">
+    <button type="submit" class="btn btn-primary">Tahmin Et</button>
+  </div>
+</form>
+
+{% if result %}
+<div class="card">
+  <h2>Sonuç: {{ result.consensus }}</h2>
+  <p>Üç algoritmanın çoğunluk oyu (eşitlikte Random Forest) <strong>{{ result.consensus }}</strong>.</p>
+  <table>
+    <thead><tr><th>Algoritma</th><th>Tahmin</th><th>Güven</th></tr></thead>
+    <tbody>
+    {% for p in result_rows %}
+      <tr><td>{{ p.label }}</td><td>{{ p.species }}</td><td>%{{ p.confidence }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Algoritma başarıları</h2>
+  <p>Verinin %25'i test için ayrıldı; 5-kat çapraz doğrulama ortalaması da gösterilir.</p>
+  <table>
+    <thead><tr><th>Algoritma</th><th>Test doğruluğu</th><th>5-kat CV</th></tr></thead>
+    <tbody>
+    {% for m in metrics_rows %}
+      <tr><td>{{ m.label }}</td><td>%{{ m.test }}</td><td>%{{ m.cv }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Son tahminler</h2>
+  <table>
+    <thead><tr><th>Zaman</th><th>Kullanıcı</th><th>Ölçümler (SL, SW, PL, PW)</th><th>KNN</th><th>Tree</th><th>Forest</th><th>Ortak karar</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr>
+        <td>{{ h.created_at|date:"d.m.Y H:i" }}</td><td>{{ h.user.username }}</td>
+        <td>{{ h.sepal_length }}, {{ h.sepal_width }}, {{ h.petal_length }}, {{ h.petal_width }}</td>
+        <td>{{ h.knn_species }}</td><td>{{ h.decision_tree_species }}</td><td>{{ h.random_forest_species }}</td>
+        <td><strong>{{ h.consensus }}</strong></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7">Henüz tahmin yapılmadı.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

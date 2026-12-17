@@ -139,3 +139,15 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     }
 }
+
+
+# Django REST Framework ayarları (Kişi 5)
+REST_FRAMEWORK = {
+    # Web sitesindeki giriş oturumunu (session) API'de de kullan: tarayıcıdan giriş yapan kullanıcı API'yi de kullanır
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    # Varsayılan: giriş yapmamış kimse API'ye erişemez (view'lar daha katı kural koyabilir)
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    # Listeler 20'şerli sayfalanır
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
+}
